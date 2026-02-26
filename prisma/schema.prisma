@@ -1,0 +1,100 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id             String   @id @default(cuid())
+  name           String?
+  email          String   @unique
+  hashedPassword String
+  image          String?
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  platformConnections PlatformConnection[]
+  posts               Post[]
+}
+
+model PlatformConnection {
+  id                String   @id @default(cuid())
+  userId            String
+  platform          String
+  platformAccountId String
+  platformUsername  String?
+  accessToken       String
+  refreshToken      String?
+  tokenExpiresAt    DateTime?
+  scopes            String?
+  metadata          String?
+  isActive          Boolean  @default(true)
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+
+  user    User                @relation(fields: [userId], references: [id], onDelete: Cascade)
+  targets PostPlatformTarget[]
+
+  @@unique([userId, platform, platformAccountId])
+  @@index([userId])
+}
+
+model Post {
+  id          String   @id @default(cuid())
+  userId      String
+  content     String
+  status      String   @default("draft")
+  scheduledAt DateTime?
+  publishedAt DateTime?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  user    User                @relation(fields: [userId], references: [id], onDelete: Cascade)
+  targets PostPlatformTarget[]
+  media   MediaFile[]
+
+  @@index([userId])
+  @@index([status])
+  @@index([scheduledAt])
+}
+
+model PostPlatformTarget {
+  id                   String   @id @default(cuid())
+  postId               String
+  platformConnectionId String
+  platform             String
+  status               String   @default("pending")
+  platformPostId       String?
+  platformSpecificData String?
+  errorMessage         String?
+  publishedAt          DateTime?
+  createdAt            DateTime @default(now())
+  updatedAt            DateTime @updatedAt
+
+  post       Post               @relation(fields: [postId], references: [id], onDelete: Cascade)
+  connection PlatformConnection @relation(fields: [platformConnectionId], references: [id], onDelete: Cascade)
+
+  @@index([postId])
+  @@index([platformConnectionId])
+}
+
+model MediaFile {
+  id           String   @id @default(cuid())
+  postId       String
+  filename     String
+  originalName String
+  mimeType     String
+  size         Int
+  width        Int?
+  height       Int?
+  duration     Float?
+  url          String
+  createdAt    DateTime @default(now())
+
+  post Post @relation(fields: [postId], references: [id], onDelete: Cascade)
+
+  @@index([postId])
+}
