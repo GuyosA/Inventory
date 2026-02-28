@@ -3,6 +3,7 @@ import { auth } from "../../../../auth";
 import { writeFile, mkdir } from "fs/promises";
 import { join } from "path";
 import { randomBytes } from "crypto";
+import { prisma } from "@/lib/prisma";
 
 const UPLOAD_DIR = join(process.cwd(), "uploads");
 const MAX_FILE_SIZE = 100 * 1024 * 1024; // 100MB
@@ -42,12 +43,27 @@ export async function POST(request: NextRequest) {
     const filepath = join(UPLOAD_DIR, filename);
     await writeFile(filepath, buffer);
 
+    const url = `/uploads/${filename}`;
+
+    // Create MediaFile record — uses "pending" postId until linked to a real post
+    const mediaFile = await prisma.mediaFile.create({
+      data: {
+        postId: "pending",
+        filename,
+        originalName: file.name,
+        mimeType: file.type,
+        size: file.size,
+        url,
+      },
+    });
+
     return NextResponse.json({
+      id: mediaFile.id,
       filename,
       originalName: file.name,
       mimeType: file.type,
       size: file.size,
-      url: `/uploads/${filename}`,
+      url,
     });
   } catch (error) {
     console.error("Upload error:", error);

@@ -83,7 +83,8 @@ model PostPlatformTarget {
 
 model MediaFile {
   id           String   @id @default(cuid())
-  postId       String
+  postId       String?
+  userId       String
   filename     String
   originalName String
   mimeType     String
@@ -94,7 +95,8 @@ model MediaFile {
   url          String
   createdAt    DateTime @default(now())
 
-  post Post @relation(fields: [postId], references: [id], onDelete: Cascade)
+  post Post? @relation(fields: [postId], references: [id], onDelete: Cascade)
 
   @@index([postId])
+  @@index([userId])
 }
